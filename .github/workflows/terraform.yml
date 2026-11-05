@@ -1,0 +1,33 @@
+name: Terraform
+
+on:
+  push:
+    branches: [main]
+    paths: ["**.tf"]
+  pull_request:
+    branches: [main]
+    paths: ["**.tf"]
+
+jobs:
+  validate:
+    name: Format & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.x
+      - run: terraform fmt -check -recursive
+      - run: |
+          for env in environments/*/; do
+            (cd "$env" && terraform init -backend=false && terraform validate)
+          done
+
+  tfsec:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          soft_fail: false
